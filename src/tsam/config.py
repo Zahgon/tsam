@@ -121,16 +121,7 @@ def _resolve_representation(rep: Representation) -> Representation:
     (mean, medoid, maxoid). Converts distribution/distribution_minmax/minmax_mean
     strings to their corresponding objects.
     """
-    if isinstance(rep, (Distribution, MinMaxMean)):
-        return rep
-    if rep == "distribution":
-        return Distribution()
-    if rep == "distribution_minmax":
-        return Distribution(preserve_minmax=True)
-    if rep == "minmax_mean":
-        return MinMaxMean()
-    # Simple string methods: mean, medoid, maxoid
-    return rep
+    pass
 
 
 def _representation_to_dict(rep: Representation) -> str | dict[str, Any]:
@@ -370,54 +361,7 @@ def _validate_disaggregate_input(
 
     Returns the (possibly level-dropped) DataFrame ready for disaggregation.
     """
-    if not isinstance(data.index, pd.MultiIndex) or data.index.nlevels < 2:
-        raise ValueError(
-            "data must have a MultiIndex with at least 2 levels "
-            "(cluster, timestep) or (cluster, segment, duration), "
-            f"got {type(data.index).__name__}"
-            + (
-                f" with {data.index.nlevels} levels"
-                if isinstance(data.index, pd.MultiIndex)
-                else ""
-            )
-        )
-
-    if is_segmented:
-        data = data.droplevel(list(range(2, data.index.nlevels)))
-
-    # Validate cluster IDs
-    data_clusters = set(data.index.get_level_values(0).unique())
-    expected_clusters = set(clustering.cluster_assignments)
-    if data_clusters != expected_clusters:
-        missing = expected_clusters - data_clusters
-        extra = data_clusters - expected_clusters
-        parts = []
-        if missing:
-            parts.append(f"missing clusters {sorted(missing)}")
-        if extra:
-            parts.append(f"unexpected clusters {sorted(extra)}")
-        raise ValueError(
-            f"Cluster IDs in data do not match this clustering: "
-            f"{', '.join(parts)}. "
-            f"Expected {sorted(expected_clusters)}, got {sorted(data_clusters)}."
-        )
-
-    # Validate second level count per cluster
-    if is_segmented:
-        expected = clustering.n_segments
-        kind = "segments"
-    else:
-        expected = clustering.n_timesteps_per_period
-        kind = "timesteps"
-
-    for cluster in data.index.get_level_values(0).unique():
-        n_in_cluster = len(data.loc[cluster])
-        if n_in_cluster != expected:
-            raise ValueError(
-                f"cluster {cluster} has {n_in_cluster} {kind}, expected {expected}"
-            )
-
-    return data
+    pass
 
 
 def _expand_segments_to_timesteps(
@@ -444,27 +388,7 @@ def _expand_segments_to_timesteps(
         Data with ``(cluster, timestep)`` MultiIndex at full resolution.
         Only the first timestep of each segment has values; the rest are NaN.
     """
-    clusters = data.index.get_level_values(0).unique()
-    # Map cluster IDs to their segment durations. segment_durations is ordered
-    # by unique cluster ID (sorted), not by positional index — so we zip with
-    # the sorted unique cluster IDs from cluster_assignments to build the lookup.
-    durations_by_cluster = dict(zip(sorted(set(clusters)), segment_durations))
-    parts = []
-    for cluster in clusters:
-        cluster_data = data.loc[cluster]
-        durations = durations_by_cluster[cluster]
-        n_timesteps = sum(durations)
-
-        values = np.full((n_timesteps, len(data.columns)), np.nan)
-        pos = 0
-        for seg_idx, d in enumerate(durations):
-            values[pos] = cluster_data.values[seg_idx]
-            pos += d
-
-        idx = pd.MultiIndex.from_arrays([[cluster] * n_timesteps, range(n_timesteps)])
-        parts.append(pd.DataFrame(values, index=idx, columns=data.columns))
-
-    return pd.concat(parts)
+    pass
 
 
 def _expand_periods(
@@ -622,19 +546,17 @@ class ClusteringResult:
     @property
     def n_clusters(self) -> int:
         """Number of clusters (typical periods)."""
-        return len(set(self.cluster_assignments))
+        pass
 
     @property
     def n_original_periods(self) -> int:
         """Number of original periods in the source data."""
-        return len(self.cluster_assignments)
+        pass
 
     @property
     def n_segments(self) -> int | None:
         """Number of segments per period, or None if no segmentation."""
-        if self.segment_durations is None:
-            return None
-        return len(self.segment_durations[0])
+        pass
 
     def __repr__(self) -> str:
         has_centers = self.cluster_centers is not None
@@ -672,18 +594,7 @@ class ClusteringResult:
         pd.DataFrame
             DataFrame with cluster_assignments indexed by original period.
         """
-        df = pd.DataFrame(
-            {"cluster": list(self.cluster_assignments)},
-            index=pd.RangeIndex(len(self.cluster_assignments), name="original_period"),
-        )
-
-        if self.cluster_centers is not None:
-            center_set = set(self.cluster_centers)
-            df["is_center"] = [
-                i in center_set for i in range(len(self.cluster_assignments))
-            ]
-
-        return df
+        pass
 
     def segment_dataframe(self) -> pd.DataFrame | None:
         """Get segment structure as a readable DataFrame.
@@ -697,17 +608,7 @@ class ClusteringResult:
             DataFrame with typical periods as rows and segments as columns,
             values are segment durations in timesteps.
         """
-        if self.segment_durations is None:
-            return None
-
-        n_clusters = len(self.segment_durations)
-        n_segments = len(self.segment_durations[0])
-
-        return pd.DataFrame(
-            list(self.segment_durations),
-            index=pd.RangeIndex(n_clusters, name="cluster"),
-            columns=pd.RangeIndex(n_segments, name="segment"),
-        )
+        pass
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary for JSON serialization."""
@@ -815,25 +716,7 @@ class ClusteringResult:
         --------
         >>> result.clustering.to_json("clustering.json")
         """
-        import json
-
-        # Warn if using replace extreme method (transfer is not exact)
-        if (
-            self.extremes_config is not None
-            and self.extremes_config.method == "replace"
-        ):
-            warnings.warn(
-                "Saving a clustering that used the 'replace' extreme method. "
-                "The 'replace' method creates a hybrid cluster representation "
-                "(some columns from the medoid, some from the extreme period) that "
-                "cannot be perfectly reproduced when loaded and applied later. "
-                "For exact transfer, use 'append' or 'new_cluster' extreme methods.",
-                UserWarning,
-                stacklevel=2,
-            )
-
-        with open(path, "w") as f:
-            json.dump(self.to_dict(), f, indent=2)
+        pass
 
     @classmethod
     def from_json(cls, path: str) -> ClusteringResult:
@@ -854,10 +737,7 @@ class ClusteringResult:
         >>> clustering = ClusteringResult.from_json("clustering.json")
         >>> result = clustering.apply(new_data)
         """
-        import json
-
-        with open(path) as f:
-            return cls.from_dict(json.load(f))
+        pass
 
     def disaggregate(self, data: pd.DataFrame) -> pd.DataFrame:
         """Expand typical-period data back to the original time series length.
@@ -899,32 +779,7 @@ class ClusteringResult:
         >>> optimized = run_optimization(result.cluster_representatives)
         >>> full_year = clustering.disaggregate(optimized)
         """
-        is_segmented_input = data.index.nlevels > 2
-        is_segmented_clustering = self.segment_durations is not None
-
-        if is_segmented_input and not is_segmented_clustering:
-            raise ValueError(
-                "data has segment-level index (3+ levels) but this clustering "
-                "has no segmentation"
-            )
-        if is_segmented_clustering and not is_segmented_input:
-            raise ValueError(
-                "this clustering uses segmentation but data has a "
-                "(cluster, timestep) index — pass segment-level data with a "
-                "(cluster, segment, duration) index instead"
-            )
-
-        data = _validate_disaggregate_input(data, self, is_segmented=is_segmented_input)
-
-        if is_segmented_input:
-            data = _expand_segments_to_timesteps(data, self.segment_durations)  # type: ignore[arg-type]
-
-        result = _expand_periods(data, self.cluster_assignments)
-
-        if self.time_index is not None and len(self.time_index) == len(result):
-            result.index = self.time_index
-
-        return result
+        pass
 
     def apply(
         self,
@@ -983,181 +838,7 @@ class ClusteringResult:
         >>> clustering = ClusteringResult.from_json("clustering.json")
         >>> result = clustering.apply(df)
         """
-        # Import here to avoid circular imports
-        from tsam.api import _build_old_params
-        from tsam.exceptions import LegacyAPIWarning
-        from tsam.result import AccuracyMetrics, AggregationResult
-        from tsam.timeseriesaggregation import TimeSeriesAggregation
-
-        # Warn if using replace extreme method (transfer is not exact)
-        if (
-            self.extremes_config is not None
-            and self.extremes_config.method == "replace"
-        ):
-            warnings.warn(
-                "The 'replace' extreme method creates a hybrid cluster representation "
-                "(some columns from the cluster representative, some from the extreme period) "
-                "that cannot be perfectly reproduced during transfer. The transferred result "
-                "will use the stored cluster center periods directly, without the extreme "
-                "value injection that was applied during the original aggregation. "
-                "For exact transfer, use 'append' or 'new_cluster' extreme methods.",
-                UserWarning,
-                stacklevel=2,
-            )
-
-        # Use stored temporal_resolution if not provided
-        effective_temporal_resolution = (
-            temporal_resolution
-            if temporal_resolution is not None
-            else self.temporal_resolution
-        )
-
-        # Validate n_timesteps_per_period matches data
-        # Infer timestep duration from data if not provided
-        if effective_temporal_resolution is None:
-            if isinstance(data.index, pd.DatetimeIndex) and len(data.index) > 1:
-                inferred = (data.index[1] - data.index[0]).total_seconds() / 3600
-            else:
-                inferred = 1.0  # Default to hourly
-        else:
-            inferred = effective_temporal_resolution
-
-        inferred_timesteps = int(self.period_duration / inferred)
-        if inferred_timesteps != self.n_timesteps_per_period:
-            raise ValueError(
-                f"Data has {inferred_timesteps} timesteps per period "
-                f"(period_duration={self.period_duration}h, timestep={inferred}h), "
-                f"but clustering expects {self.n_timesteps_per_period} timesteps per period"
-            )
-
-        # Validate number of periods matches
-        n_periods_in_data = len(data) // self.n_timesteps_per_period
-        if n_periods_in_data != self.n_original_periods:
-            raise ValueError(
-                f"Data has {n_periods_in_data} periods, "
-                f"but clustering expects {self.n_original_periods} periods"
-            )
-
-        # Build minimal ClusterConfig with just the representation.
-        cluster = ClusterConfig(representation=self.representation)
-
-        # Validate weight columns exist in new data
-        if self.weights is not None:
-            missing = set(self.weights.keys()) - set(data.columns)
-            if missing:
-                raise ValueError(f"Weight columns not found in data: {missing}")
-
-        # Use stored segment config if available, otherwise build from transfer fields
-        segments: SegmentConfig | None = None
-        n_segments: int | None = None
-        if self.segment_assignments is not None and self.segment_durations is not None:
-            n_segments = len(self.segment_durations[0])
-            segments = self.segment_config or SegmentConfig(
-                n_segments=n_segments,
-                representation=self.segment_representation or "mean",
-            )
-
-        # Build old API parameters, passing predefined values directly
-        # Note: Don't pass extremes config - extreme clusters are handled via
-        # extreme_cluster_indices and representations are computed from
-        # the periods assigned to those clusters in cluster_assignments
-        old_params = _build_old_params(
-            data=data,
-            n_clusters=self.n_clusters,
-            period_duration=self.period_duration,
-            temporal_resolution=effective_temporal_resolution,
-            cluster=cluster,
-            segments=segments,
-            extremes=None,
-            preserve_column_means=self.preserve_column_means,
-            rescale_exclude_columns=list(self.rescale_exclude_columns)
-            if self.rescale_exclude_columns
-            else None,
-            round_decimals=round_decimals,
-            numerical_tolerance=numerical_tolerance,
-            weights=self.weights,
-            # Predefined values from this ClusteringResult
-            predef_cluster_assignments=self.cluster_assignments,
-            predef_cluster_centers=self.cluster_centers,
-            predef_extreme_cluster_indices=self.extreme_cluster_indices,
-            predef_segment_assignments=self.segment_assignments,
-            predef_segment_durations=self.segment_durations,
-            predef_segment_centers=self.segment_centers,
-        )
-
-        # Run aggregation using old implementation (suppress deprecation warning)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", LegacyAPIWarning)
-            agg = TimeSeriesAggregation(**old_params)
-            cluster_representatives = agg.createTypicalPeriods()
-
-        # Rename index levels for consistency with new API terminology
-        cluster_representatives = cluster_representatives.rename_axis(
-            index={"PeriodNum": "cluster", "TimeStep": "timestep"}
-        )
-
-        # Build accuracy metrics
-        accuracy_df = agg.accuracyIndicators()
-
-        # Build rescale deviations DataFrame
-        rescale_deviations_dict = getattr(agg, "_rescaleDeviations", {})
-        if rescale_deviations_dict:
-            rescale_deviations = pd.DataFrame.from_dict(
-                rescale_deviations_dict, orient="index"
-            )
-            rescale_deviations.index.name = "column"
-        else:
-            rescale_deviations = pd.DataFrame(
-                columns=["deviation_pct", "converged", "iterations"]
-            )
-
-        from tsam.api import _weighted_mean, _weighted_rms
-
-        accuracy = AccuracyMetrics(
-            rmse=accuracy_df["RMSE"],
-            mae=accuracy_df["MAE"],
-            rmse_duration=accuracy_df["RMSE_duration"],
-            rescale_deviations=rescale_deviations,
-            weighted_rmse=_weighted_rms(accuracy_df["RMSE"], self.weights),
-            weighted_mae=_weighted_mean(accuracy_df["MAE"], self.weights),
-            weighted_rmse_duration=_weighted_rms(
-                accuracy_df["RMSE_duration"], self.weights
-            ),
-        )
-
-        # Build ClusteringResult - preserve stored values
-        from tsam.api import _build_clustering_result
-
-        apply_time_index = (
-            data.index if isinstance(data.index, pd.DatetimeIndex) else None
-        )
-        clustering_result = _build_clustering_result(
-            agg=agg,
-            n_segments=n_segments,
-            cluster_config=cluster,
-            segment_config=segments,
-            extremes_config=self.extremes_config,
-            weights=self.weights,
-            preserve_column_means=self.preserve_column_means,
-            rescale_exclude_columns=list(self.rescale_exclude_columns)
-            if self.rescale_exclude_columns
-            else None,
-            temporal_resolution=effective_temporal_resolution,
-            time_index=apply_time_index,
-        )
-
-        # Build result object
-        return AggregationResult(
-            cluster_representatives=cluster_representatives,
-            cluster_weights=dict(agg.clusterPeriodNoOccur),
-            n_timesteps_per_period=agg.timeStepsPerPeriod,
-            segment_durations=self.segment_durations,
-            accuracy=accuracy,
-            clustering_duration=getattr(agg, "clusteringDuration", 0.0),
-            clustering=clustering_result,
-            is_transferred=True,
-            _aggregation=agg,
-        )
+        pass
 
 
 @dataclass(frozen=True)

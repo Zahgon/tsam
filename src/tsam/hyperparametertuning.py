@@ -26,13 +26,7 @@ def getNoPeriodsForDataReduction(noRawTimeSteps, segmentsPerPeriod, dataReductio
     .. deprecated::
         This function is deprecated along with the HyperTunedAggregations class.
     """
-    warnings.warn(
-        "getNoPeriodsForDataReduction will be removed in tsam v4.0. "
-        "Use tsam.tuning.find_optimal_combination() instead.",
-        LegacyAPIWarning,
-        stacklevel=2,
-    )
-    return int(np.floor(dataReduction * float(noRawTimeSteps) / segmentsPerPeriod))
+    pass
 
 
 def getNoSegmentsForDataReduction(noRawTimeSteps, typicalPeriods, dataReduction):
@@ -53,13 +47,7 @@ def getNoSegmentsForDataReduction(noRawTimeSteps, typicalPeriods, dataReduction)
     .. deprecated::
         This function is deprecated along with the HyperTunedAggregations class.
     """
-    warnings.warn(
-        "getNoSegmentsForDataReduction will be removed in tsam v4.0. "
-        "Use tsam.tuning.find_optimal_combination() instead.",
-        LegacyAPIWarning,
-        stacklevel=2,
-    )
-    return int(np.floor(dataReduction * float(noRawTimeSteps) / typicalPeriods))
+    pass
 
 
 class HyperTunedAggregations:
@@ -148,66 +136,7 @@ class HyperTunedAggregations:
 
         :returns: **noSegments, noTypicalperiods** --  The optimal combination of segments and typical periods for the given optimization set.
         """
-        if not self.base_aggregation.segmentation:
-            raise ValueError(
-                "This function does only make sense in combination with 'segmentation' activated."
-            )
-
-        noRawTimeSteps = len(self.base_aggregation.timeSeries.index)
-
-        _maxPeriods = int(
-            float(noRawTimeSteps) / self.base_aggregation.timeStepsPerPeriod
-        )
-        _maxSegments = self.base_aggregation.timeStepsPerPeriod
-
-        # save RMSE
-        RMSE_history = []
-
-        # correct 0 index of python
-        possibleSegments = np.arange(_maxSegments) + 1
-        possiblePeriods = np.arange(_maxPeriods) + 1
-
-        # number of time steps of all combinations of segments and periods
-        combinedTimeSteps = np.outer(possibleSegments, possiblePeriods)
-        # reduce to valid combinations for targeted data reduction
-        reductionValidCombinations = combinedTimeSteps <= noRawTimeSteps * dataReduction
-
-        # number of time steps for all feasible combinations
-        reductionValidTimsteps = combinedTimeSteps * reductionValidCombinations
-
-        # identify max segments and max period combination
-        optimalPeriods = np.zeros_like(reductionValidTimsteps)
-        optimalPeriods[
-            np.arange(reductionValidTimsteps.shape[0]),
-            reductionValidTimsteps.argmax(axis=1),
-        ] = 1
-        optimalSegments = np.zeros_like(reductionValidTimsteps)
-        optimalSegments[
-            reductionValidTimsteps.argmax(axis=0),
-            np.arange(reductionValidTimsteps.shape[1]),
-        ] = 1
-
-        optimalIndexCombo = np.nonzero(optimalPeriods * optimalSegments)
-
-        for segmentIx, periodIx in tqdm.tqdm(
-            zip(optimalIndexCombo[0], optimalIndexCombo[1])
-        ):
-            # derive new typical periods and derive rmse
-            RMSE_history.append(
-                self._testAggregation(
-                    possiblePeriods[periodIx], possibleSegments[segmentIx]
-                )
-            )
-
-        # take the negative backwards index with the minimal RMSE
-        min_index = -list(reversed(RMSE_history)).index(min(RMSE_history)) - 1
-        RMSE_min = RMSE_history[min_index]
-
-        noTypicalPeriods = self._periodHistory[min_index]
-        noSegments = self._segmentHistory[min_index]
-
-        # and return the segment and typical period pair
-        return noSegments, noTypicalPeriods, RMSE_min
+        pass
 
     def identifyParetoOptimalAggregation(self, untilTotalTimeSteps=None):
         """

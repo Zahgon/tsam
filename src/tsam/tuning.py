@@ -60,53 +60,7 @@ def _test_single_config_file(
 
     Returns (n_clusters, n_segments, rmse, result).
     """
-    n_clusters = args["n_clusters"]
-    n_segments = args["n_segments"]
-    data_path = args["data_path"]
-    opts = args["opts"]
-
-    try:
-        # Load data fresh from file - no pickling
-        data = pd.read_csv(
-            data_path, index_col=0, parse_dates=True, sep=",", decimal="."
-        )
-
-        # Reconstruct configs from serialized dicts
-        cluster = ClusterConfig(**opts["cluster_dict"])
-        extremes = (
-            ExtremeConfig(**opts["extremes_dict"])
-            if opts["extremes_dict"] is not None
-            else None
-        )
-        segments = SegmentConfig(
-            n_segments=n_segments,
-            representation=opts["segment_representation"],
-        )
-
-        result = aggregate(
-            data,
-            n_clusters=n_clusters,
-            period_duration=opts["period_duration"],
-            temporal_resolution=opts["temporal_resolution"],
-            cluster=cluster,
-            segments=segments,
-            extremes=extremes,
-            weights=opts.get("weights"),
-            preserve_column_means=opts["preserve_column_means"],
-            round_decimals=opts["round_decimals"],
-            numerical_tolerance=opts["numerical_tolerance"],
-        )
-        rmse = result.accuracy.weighted_rmse
-        return (n_clusters, n_segments, rmse, result)
-    except Exception as e:
-        logger.warning(
-            "Config (n_clusters=%d, n_segments=%d) failed: %s: %s",
-            n_clusters,
-            n_segments,
-            type(e).__name__,
-            e,
-        )
-        return (n_clusters, n_segments, float("inf"), None)
+    pass
 
 
 def _infer_temporal_resolution(data: pd.DataFrame) -> float:
@@ -308,100 +262,19 @@ class TuningResult:
     @property
     def summary(self) -> pd.DataFrame:
         """Summary DataFrame of all tested configurations."""
-        df = pd.DataFrame(self.history)
-        if "timesteps" not in df.columns and len(df) > 0:
-            df["timesteps"] = df["n_clusters"] * df["n_segments"]
-        return df
+        pass
 
     def find_by_timesteps(self, target: int) -> AggregationResult:
         """Find the result closest to a target timestep count."""
-        if not self.all_results:
-            raise ValueError(
-                "No results available. Use save_all_results=True in "
-                "find_optimal_combination() or use find_pareto_front() instead."
-            )
-
-        if len(self.all_results) != len(self.history):
-            raise ValueError(
-                f"Results/history mismatch: {len(self.all_results)} results vs "
-                f"{len(self.history)} history entries. This may indicate "
-                "save_all_results was not enabled."
-            )
-
-        best_idx = 0
-        best_diff = float("inf")
-
-        for i, h in enumerate(self.history):
-            diff = abs(h["n_clusters"] * h["n_segments"] - target)
-            if diff < best_diff:
-                best_diff = diff
-                best_idx = i
-
-        return self.all_results[best_idx]
+        pass
 
     def find_by_rmse(self, threshold: float) -> AggregationResult:
         """Find the smallest configuration that achieves a target RMSE."""
-        if not self.all_results:
-            raise ValueError(
-                "No results available. Use save_all_results=True in "
-                "find_optimal_combination() or use find_pareto_front() instead."
-            )
-
-        if len(self.all_results) != len(self.history):
-            raise ValueError(
-                f"Results/history mismatch: {len(self.all_results)} results vs "
-                f"{len(self.history)} history entries. This may indicate "
-                "save_all_results was not enabled."
-            )
-
-        # Find all configurations meeting the threshold
-        candidates: list[tuple[int, int]] = []  # (timesteps, index)
-        for i, h in enumerate(self.history):
-            if h["rmse"] <= threshold:
-                timesteps = h.get("timesteps", h["n_clusters"] * h["n_segments"])
-                candidates.append((timesteps, i))
-
-        if not candidates:
-            raise ValueError(
-                f"No configuration achieves RMSE <= {threshold}. "
-                f"Best available: {min(h['rmse'] for h in self.history):.4f}"
-            )
-
-        # Return the smallest configuration (by timesteps)
-        candidates.sort(key=lambda x: x[0])
-        return self.all_results[candidates[0][1]]
+        pass
 
     def plot(self, show_labels: bool = True, **kwargs: object) -> object:
         """Plot results (RMSE vs timesteps)."""
-        import plotly.graph_objects as go
-
-        summary = self.summary
-        hover_text = [
-            f"{row['n_clusters']}x{row['n_segments']}<br>"
-            f"Timesteps: {row['timesteps']}<br>"
-            f"RMSE: {row['rmse']:.4f}"
-            for _, row in summary.iterrows()
-        ]
-
-        fig = go.Figure()
-        fig.add_trace(
-            go.Scatter(
-                x=summary["timesteps"],
-                y=summary["rmse"],
-                mode="lines+markers" if len(summary) > 1 else "markers",
-                marker={"size": 10},
-                hovertext=hover_text if show_labels else None,
-                hoverinfo="text" if show_labels else "x+y",
-                **kwargs,
-            )
-        )
-        fig.update_layout(
-            title="Tuning Results: Complexity vs Accuracy",
-            xaxis_title="Timesteps (n_clusters x n_segments)",
-            yaxis_title="RMSE",
-            hovermode="closest",
-        )
-        return fig
+        pass
 
     def __len__(self) -> int:
         return len(self.all_results)

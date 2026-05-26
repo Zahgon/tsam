@@ -1246,30 +1246,21 @@ class TimeSeriesAggregation:
         Creates all dictionaries and lists which are required for the energy system
         optimization input.
         """
-        warnings.warn(
-            '"prepareEnersysInput" is deprecated, since the created attributes can be directly accessed as properties',
-            DeprecationWarning,
-        )
-        return
+        pass
 
     @property
     def stepIdx(self):
         """
         Index inside a single cluster
         """
-        if self.segmentation:
-            return [ix for ix in range(0, self.noSegments)]
-        else:
-            return [ix for ix in range(0, self.timeStepsPerPeriod)]
+        pass
 
     @property
     def clusterPeriodIdx(self):
         """
         Index of the clustered periods
         """
-        if not hasattr(self, "clusterOrder"):
-            self.createTypicalPeriods()
-        return np.sort(np.unique(self._clusterOrder))
+        pass
 
     @property
     def clusterOrder(self):
@@ -1277,59 +1268,28 @@ class TimeSeriesAggregation:
         The sequence/order of the typical period to represent
         the original time series
         """
-        if not hasattr(self, "_clusterOrder"):
-            self.createTypicalPeriods()
-        return self._clusterOrder
+        pass
 
     @property
     def clusterPeriodNoOccur(self):
         """
         How often does a typical period occur in the original time series
         """
-        if not hasattr(self, "clusterOrder"):
-            self.createTypicalPeriods()
-        return self._clusterPeriodNoOccur
+        pass
 
     @property
     def clusterPeriodDict(self):
         """
         Time series data for each period index as dictionary
         """
-        if not hasattr(self, "_clusterOrder"):
-            self.createTypicalPeriods()
-        if not hasattr(self, "_clusterPeriodDict"):
-            self._clusterPeriodDict = {}
-            for column in self.typicalPeriods:
-                self._clusterPeriodDict[column] = self.typicalPeriods[column].to_dict()
-        return self._clusterPeriodDict
+        pass
 
     @property
     def segmentDurationDict(self):
         """
         Segment duration in time steps for each period index as dictionary
         """
-        if not hasattr(self, "_clusterOrder"):
-            self.createTypicalPeriods()
-        if not hasattr(self, "_segmentDurationDict"):
-            if self.segmentation:
-                self._segmentDurationDict = (
-                    self.segmentedNormalizedTypicalPeriods.drop(
-                        self.segmentedNormalizedTypicalPeriods.columns, axis=1
-                    )
-                    .reset_index(level=3, drop=True)
-                    .reset_index(2)
-                    .to_dict()
-                )
-            else:
-                self._segmentDurationDict = self.typicalPeriods.drop(
-                    self.typicalPeriods.columns, axis=1
-                )
-                self._segmentDurationDict["Segment Duration"] = 1
-                self._segmentDurationDict = self._segmentDurationDict.to_dict()
-                warnings.warn(
-                    "Segmentation is turned off. All segments are consistent the time steps."
-                )
-        return self._segmentDurationDict
+        pass
 
     def predictOriginalData(self):
         """

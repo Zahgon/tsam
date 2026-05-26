@@ -176,27 +176,19 @@ def _setup_k_medoids(distances, n_clusters):
 
     # get objective
     # Minimize the distance of every candidate to the cluster center
-    def objRule(M):
-        return sum(sum(M.d[i, j] * M.z[i, j] for j in M.j) for i in M.i)
 
     M.obj = pyomo.Objective(rule=objRule)
 
     # s.t.
     # Assign all candidates to one clusters
-    def candToClusterRule(M, j):
-        return sum(M.z[i, j] for i in M.i) == 1
 
     M.candToClusterCon = pyomo.Constraint(M.j, rule=candToClusterRule)
 
     # Predefine the number of clusters
-    def noClustersRule(M):
-        return sum(M.z[i, i] for i in M.i) == M.no_k
 
     M.noClustersCon = pyomo.Constraint(rule=noClustersRule)
 
     # Describe the choice of a candidate to a cluster
-    def clusterRelationRule(M, i, j):
-        return M.z[i, j] <= M.z[i, i]
 
     M.clusterRelationCon = pyomo.Constraint(M.i, M.j, rule=clusterRelationRule)
     return M

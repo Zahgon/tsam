@@ -69,16 +69,7 @@ class AccuracyMetrics:
             DataFrame with columns: rmse, mae, rmse_duration, and deviation_pct
             (if rescaling was enabled). Index is the original column names.
         """
-        df = pd.DataFrame(
-            {
-                "rmse": self.rmse,
-                "mae": self.mae,
-                "rmse_duration": self.rmse_duration,
-            }
-        )
-        if not self.rescale_deviations.empty:
-            df["deviation_pct"] = self.rescale_deviations["deviation_pct"]
-        return df
+        pass
 
     def __repr__(self) -> str:
         rescale_info = ""
@@ -180,12 +171,12 @@ class AggregationResult:
         which is the authoritative source. Note: cluster_weights may
         have more entries than actual cluster IDs due to tsam quirks.
         """
-        return self.cluster_representatives.index.get_level_values(0).nunique()
+        pass
 
     @cached_property
     def n_segments(self) -> int | None:
         """Number of segments per period if segmentation was used, else None."""
-        return self.clustering.n_segments
+        pass
 
     @cached_property
     def cluster_assignments(self) -> np.ndarray:
@@ -194,7 +185,7 @@ class AggregationResult:
         Length equals the number of original periods.
         Values are cluster indices (0 to n_clusters-1).
         """
-        return np.array(self.clustering.cluster_assignments)
+        pass
 
     def __repr__(self) -> str:
         seg_info = f", n_segments={self.n_segments}" if self.n_segments else ""
@@ -222,7 +213,7 @@ class AggregationResult:
         >>> result.original.shape == df.shape
         True
         """
-        return cast("pd.DataFrame", self._aggregation.timeSeries)
+        pass
 
     @cached_property
     def reconstructed(self) -> pd.DataFrame:
@@ -242,7 +233,7 @@ class AggregationResult:
         >>> result.reconstructed.shape == df.shape
         True
         """
-        return cast("pd.DataFrame", self._aggregation.predictOriginalData())
+        pass
 
     def disaggregate(self, data: pd.DataFrame) -> pd.DataFrame:
         """Expand typical-period data back to the original time series length.
@@ -270,11 +261,7 @@ class AggregationResult:
         >>> optimized = run_optimization(result.cluster_representatives)
         >>> full_year = result.disaggregate(optimized)
         """
-        expanded = self.clustering.disaggregate(data)
-        # Trim to original length (last period may be padded) and restore datetime index
-        expanded = expanded.iloc[: len(self.original)]
-        expanded.index = self.original.index
-        return cast("pd.DataFrame", expanded)
+        pass
 
     @cached_property
     def residuals(self) -> pd.DataFrame:
@@ -292,7 +279,7 @@ class AggregationResult:
         >>> result = tsam.aggregate(df, n_clusters=8)
         >>> result.residuals.mean()  # Should be close to zero
         """
-        return cast("pd.DataFrame", self.original - self.reconstructed)
+        pass
 
     def to_dict(self) -> dict:
         """Export results as a dictionary for serialization.
@@ -333,8 +320,7 @@ class AggregationResult:
             List of indices [0, 1, ..., n-1] where n is n_segments
             if segmentation was used, otherwise n_timesteps_per_period.
         """
-        n = self.n_segments if self.n_segments else self.n_timesteps_per_period
-        return list(range(n))
+        pass
 
     @property
     def period_index(self) -> list[int]:
@@ -348,7 +334,7 @@ class AggregationResult:
         list[int]
             Sorted list of cluster indices present in cluster_representatives.
         """
-        return sorted(self.cluster_representatives.index.get_level_values(0).unique())
+        pass
 
     @property
     def assignments(self) -> pd.DataFrame:
@@ -385,46 +371,7 @@ class AggregationResult:
         >>> # Save and reload assignments
         >>> result.assignments.to_csv("assignments.csv")
         """
-        agg = self._aggregation
-
-        # Build period_idx and timestep_idx for each original timestep
-        period_indices = []
-        timestep_indices = []
-        cluster_indices = []
-
-        for orig_period_idx, cluster_idx in enumerate(self.cluster_assignments):
-            for timestep in range(self.n_timesteps_per_period):
-                period_indices.append(orig_period_idx)
-                timestep_indices.append(timestep)
-                cluster_indices.append(cluster_idx)
-
-        result_df = pd.DataFrame(
-            {
-                "period_idx": period_indices,
-                "timestep_idx": timestep_indices,
-                "cluster_idx": cluster_indices,
-            },
-            index=agg.timeIndex,
-        )
-
-        # Add segment_idx if segmentation was used
-        if self.n_segments is not None and hasattr(
-            agg, "segmentedNormalizedTypicalPeriods"
-        ):
-            segment_indices = []
-            for cluster_idx in self.cluster_assignments:
-                # Get segment structure for this cluster's typical period
-                segment_data = agg.segmentedNormalizedTypicalPeriods.loc[cluster_idx]
-                # Segment Step is level 0, Segment Duration is level 1
-                segment_steps = segment_data.index.get_level_values(0)
-                segment_durations = segment_data.index.get_level_values(1)
-                # Repeat each segment index by its duration
-                segment_indices.extend(
-                    np.repeat(segment_steps, segment_durations).tolist()
-                )
-            result_df["segment_idx"] = segment_indices
-
-        return result_df
+        pass
 
     @property
     def plot(self) -> ResultPlotAccessor:
@@ -447,6 +394,4 @@ class AggregationResult:
         >>> result.plot.cluster_weights()
         >>> result.plot.accuracy()
         """
-        from tsam.plot import ResultPlotAccessor
-
-        return ResultPlotAccessor(self)
+        pass
